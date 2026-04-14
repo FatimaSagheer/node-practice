@@ -1,0 +1,19 @@
+<h2>User CRUD (Angular 21)</h2>
+
+<form #userForm="ngForm" (ngSubmit)="addUser(userForm)">
+  <input name="name" ngModel placeholder="Name" required />
+  <input name="email" ngModel placeholder="Email" required />
+  <input name="age" ngModel placeholder="Age" />
+
+  <button type="submit">Add User</button>
+</form>
+
+<hr />
+
+<ul>
+  <li *ngFor="let user of users">
+    {{ user.name }} - {{ user.email }}
+
+    <button (click)="deleteUser(user._id)">Delete</button>
+  </li>
+</ul>
