@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>User CRUD App</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f8;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .form {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 10px 15px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: white;
+      margin: 10px auto;
+      padding: 12px;
+      width: 450px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .delete-btn {
+      background: red;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .edit-btn{
+ background: rgb(65, 113, 201);
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+ .edit-btn:hover {
+      background: rgb(36, 181, 238);
+    }
+    .delete-btn:hover {
+      background: darkred;
+    }
+.modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+  background: white;
+  width: 300px;
+  margin: 100px auto;
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+  </style>
+</head>
+
+<body>
+
+<h1>User Management</h1>
+
+<!-- FORM -->
+<div class="form">
+  <input type="text" id="name" placeholder="Name" />
+  <input type="email" id="email" placeholder="Email" />
+  <input type="number" id="age" placeholder="Age" />
+  <button onclick="addUser()">Add User</button>
+</div>
+
+<!-- USER LIST -->
+<ul id="userList"></ul>
+
+<!-- MODAL -->
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <h2>Edit User</h2>
+
+    <input type="text" id="editName" placeholder="Name" />
+    <input type="email" id="editEmail" placeholder="Email" />
+    <input type="number" id="editAge" placeholder="Age" />
+
+    <button onclick="saveEdit()">Save</button>
+    <button onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+<script>
+let editUserId = null;
+const BASE_URL = "https://didactic-space-journey-q6wqww5xrwvh99rw-3000.app.github.dev";
+
+/* =========================
+   LOAD USERS (GET)
+========================= */
+function loadUsers() {
+  fetch(`${BASE_URL}/api/users`)
+    .then(res => res.json())
+    .then(data => {
+      const list = document.getElementById("userList");
+
+      list.innerHTML = ""; // 🔥 prevent duplicate issue
+
+      const users = data.data || data;
+
+      users.forEach(user => {
+        const li = document.createElement("li");
+
+        const text = document.createElement("span");
+        text.innerText = `${user.name} - ${user.email}`;
+// delete button
+        const delBtn = document.createElement("button");
+        delBtn.innerText = "Delete";
+        delBtn.classList.add("delete-btn");
+
+        delBtn.onclick = () => deleteUser(user._id);
+        // edit button
+        const editBtn = document.createElement("button");
+        editBtn.innerText = "Edit";
+         editBtn.classList.add("edit-btn");
+
+        editBtn.onclick = () => openEdit(user);
+
+        li.appendChild(text);
+        li.appendChild(delBtn);
+        li.appendChild(editBtn)
+
+        list.appendChild(li);
+      });
+    });
+}
+
+/* =========================
+   ADD USER (POST)
+========================= */
+function addUser() {
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+  const age = document.getElementById("age").value;
+
+  if (!name || !email || !age) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  fetch(`${BASE_URL}/api/users`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name, email, age })
+  })
+    .then(res => res.json())
+    .then(() => {
+      document.getElementById("name").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("age").value = "";
+
+      loadUsers(); // refresh list
+    })
+    .catch(err => console.log(err));
+}
+
+/* =========================
+   DELETE USER (DELETE)
+========================= */
+function deleteUser(id) {
+  fetch(`${BASE_URL}/api/users/${id}`, {
+    method: "DELETE"
+  })
+    .then(res => res.json())
+    .then(() => {
+      loadUsers(); // refresh list
+    })
+    .catch(err => console.log(err));
+}
+
+function openEdit(user) {
+  editUserId = user._id;
+
+  document.getElementById("editName").value = user.name;
+  document.getElementById("editEmail").value = user.email;
+  document.getElementById("editAge").value = user.age;
+
+  document.getElementById("modal").style.display = "block";
+}
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+
+function saveEdit() {
+  const name = document.getElementById("editName").value;
+  const email = document.getElementById("editEmail").value;
+  const age = document.getElementById("editAge").value;
+
+  fetch(`${BASE_URL}/api/users/${editUserId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name, email, age })
+  })
+    .then(res => res.json())
+    .then(() => {
+      closeModal();
+      loadUsers();
+    });
+}
+/* =========================
+   INITIAL LOAD
+========================= */
+loadUsers();
+
+</script>
+
+</body>
+</html>
