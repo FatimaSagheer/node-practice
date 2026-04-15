@@ -46,7 +46,7 @@ app.use(cors({
 // Middleware to parse JSON body
 // Without this, req.body will be undefined in POST requests
 app.use(express.json());
-// app.use(express.static("public"));
+app.use(express.static("public"));
 
 // Root route (GET /)
 // This runs when you open: http://localhost:3000/
@@ -62,6 +62,39 @@ app.get('/', (req, res) => {
 const userRoutes = require("./routes/userRoutes");
 app.use("/api/users", userRoutes);
 
+// 🔥 middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// 🔥 custom logger
+// next = a function provided by Express If a function has (req, res, next) → it CAN act as middleware
+// ✔ Has next
+// ✔ Calls next()
+// ✔ Runs before routes
+
+// 👉 ✅ THIS IS MIDDLEWARE
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.url} - ${new Date().toISOString()}`);
+  next();
+});
+
+// const myMiddleware = (req, res, next) => {
+//   console.log("Hello");
+//   next();
+// };
+
+// 👉 It becomes middleware ONLY when used:
+
+// app.use(myMiddleware);
+
+
+// 🔥 test route
+app.post("/test", (req, res) => {
+  res.json({
+    message: "Data received",
+    data: req.body
+  });
+});
 
 // Start server and listen on port 3000
 app.listen(3000, () => {

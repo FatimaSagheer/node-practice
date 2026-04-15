@@ -98,6 +98,43 @@
   flex-direction: column;
   gap: 10px;
 }
+table {
+  border-collapse: collapse;
+  background: white;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+th {
+  background: #4CAF50;
+  color: white;
+}
+
+td, th {
+  padding: 10px;
+}
+.table-container {
+  max-height: 300px; /* 👈 control height */
+  overflow-y: auto;  /* 👈 vertical scroll */
+  margin: auto;
+  width: 70%;
+  border: 1px solid #ccc;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: #4CAF50;
+  color: white;
+  z-index: 1;
+}
+
+.table-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.table-container::-webkit-scrollbar-thumb {
+  background: #4CAF50;
+  border-radius: 10px;
+}
 
   </style>
 </head>
@@ -115,7 +152,20 @@
 </div>
 
 <!-- USER LIST -->
-<ul id="userList"></ul>
+<!-- <ul id="userList"></ul> -->
+<div class="table-container">
+  <table id="userTable" style="width: 100%;">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Age</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="userTableBody"></tbody>
+  </table>
+</div>
 
 <!-- MODAL -->
 <div id="modal" class="modal">
@@ -130,6 +180,25 @@
     <button onclick="closeModal()">Cancel</button>
   </div>
 </div>
+<div class="form">
+<input type="number" id="ageFilter" placeholder="Enter age" />
+<input type="text" id="nameFilter" placeholder="Name" />
+
+<select id="sortField">
+  <option value="">Sort By</option>
+  <option value="age">Age</option>
+  <option value="name">Name</option>
+</select>
+
+<select id="sortOrder">
+  <option value="">Order</option>
+  <option value="asc">Ascending</option>
+  <option value="desc">Descending</option>
+</select>
+
+<button onclick="filterByAge()">Filter</button>
+<button onclick="reset()">Reset</button>
+
 <script>
 let editUserId = null;
 const BASE_URL = "https://didactic-space-journey-q6wqww5xrwvh99rw-3000.app.github.dev";
@@ -141,39 +210,29 @@ function loadUsers() {
   fetch(`${BASE_URL}/api/users`)
     .then(res => res.json())
     .then(data => {
-      const list = document.getElementById("userList");
+      const tableBody = document.getElementById("userTableBody");
 
-      list.innerHTML = ""; // 🔥 prevent duplicate issue
+      tableBody.innerHTML = ""; // clear previous data
 
       const users = data.data || data;
 
       users.forEach(user => {
-        const li = document.createElement("li");
+        const row = document.createElement("tr");
 
-        const text = document.createElement("span");
-        text.innerText = `${user.name} - ${user.email}`;
-// delete button
-        const delBtn = document.createElement("button");
-        delBtn.innerText = "Delete";
-        delBtn.classList.add("delete-btn");
+        row.innerHTML = `
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+          <td>${user.age}</td>
+          <td>
+            <button class="edit-btn" onclick="openEdit('${user._id}', '${user.name}', '${user.email}', '${user.age}')">Edit</button>
+            <button class="delete-btn" onclick="deleteUser('${user._id}')">Delete</button>
+          </td>
+        `;
 
-        delBtn.onclick = () => deleteUser(user._id);
-        // edit button
-        const editBtn = document.createElement("button");
-        editBtn.innerText = "Edit";
-         editBtn.classList.add("edit-btn");
-
-        editBtn.onclick = () => openEdit(user);
-
-        li.appendChild(text);
-        li.appendChild(delBtn);
-        li.appendChild(editBtn)
-
-        list.appendChild(li);
+        tableBody.appendChild(row);
       });
     });
 }
-
 /* =========================
    ADD USER (POST)
 ========================= */
@@ -253,6 +312,59 @@ function saveEdit() {
 /* =========================
    INITIAL LOAD
 ========================= */
+
+/* =========================
+   FILTER USERS BY AGE (GET ?age=25)
+========================= */
+function filterByAge() {
+  const age = document.getElementById("ageFilter").value;
+  const name = document.getElementById("nameFilter").value;
+    const sortField = document.getElementById("sortField").value;
+  const sortOrder = document.getElementById("sortOrder").value;
+
+  let query = "";
+
+  // Filters
+  if (age) query += `age=${age}`;
+  if (name) {
+    if (query) query += "&";
+    query += `name=${name}`;
+  }
+
+  // Sorting
+  if (sortField && sortOrder) {
+    if (query) query += "&";
+    query += `sortBy=${sortField}&order=${sortOrder}`;
+  }
+ 
+  
+  fetch(`${BASE_URL}/api/users?${query}`)
+    .then(res => res.json())
+    .then(data => {
+      const list = document.getElementById("userList");
+
+      list.innerHTML = ""; // clear previous list
+
+      const users = data.data || data;
+
+      users.forEach(user => {
+        const li = document.createElement("li");
+
+        const text = document.createElement("span");
+        text.innerText = `${user.name} - ${user.email} - Age: ${user.age}`;
+
+        li.appendChild(text);
+        list.appendChild(li);
+      });
+    })
+    .catch(err => console.log(err));
+}
+
+// reset
+function reset (){
+  loadUsers();
+
+}
 loadUsers();
 
 </script>

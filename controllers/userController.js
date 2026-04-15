@@ -101,3 +101,106 @@ exports.getUsers = async (req, res) => {
     });
   }
 };
+// ✔ exports → makes it usable in routes
+// ✔ async → because DB operations take time
+exports.createUser =  (async (req,res)=>{
+
+// ✔ DB fail
+// ✔ invalid data
+// ✔ server error
+
+try{
+// User sent data → I need to extract it
+// ✔ req.body = incoming data
+  const { name, email, age } = req.body
+
+// 👉 “Check required fields before saving”
+// ✔ Prevent bad data
+// ✔ Protect DB
+
+  if (!name || !email) {
+    return res.status(400).json({
+  message: "Name and Email required"
+
+// 👉 “Stop execution if invalid”
+// ✔ 400 = client error
+// ✔ return = stops function
+
+});
+// 👉 “Now data is valid → save it”
+// ✔ await = wait for DB
+// ✔ returns saved user
+
+  }
+
+  const user = await User.create({ name, email, age });
+
+res.status(201).json({
+  message: "User created",
+  data: user
+});
+// ✔ 201 = created
+// ✔ send created user
+
+}catch{
+
+  res.status(500).json({
+  message: error.message
+});
+
+// ✔ 500 = server error
+// ✔ send error message
+}
+
+})
+
+    // 1. get data
+    // 2. validate
+    // 3. database action
+    // 4. success response
+    // 5. error handling
+
+exports.getUsers =  (async (req,res)=>{
+
+  try{
+const filter = {};
+
+    if (req.query.age) {
+      filter.age = req.query.age;
+    }
+
+    if (req.query.name) {
+      filter.name = req.query.name;
+    }
+
+    const users = await User.find(filter)
+
+    res.status(200).json({
+      message: "Users fetched successfully",
+      data: users
+    });
+  }catch{
+    res.status(500).json({
+      message: error.message
+    });
+
+  }
+
+})
+
+exports.getUserByID =  (async (req,res)=>{
+const id = req.params.id
+
+const user = await User.findById(id)
+res.status(200).json({
+  message : "User find Successfully",
+  data:user
+
+})
+
+res.status(404).json({
+message:error.message
+
+})
+
+})
